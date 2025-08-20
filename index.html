@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trade Calculator</title>
+    <!-- Tailwind CSS CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React and ReactDOM CDNs -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX compilation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- PWA Manifest file -->
+    <link rel="manifest" href="data:application/json;base64,eyJpY29ucyI6W3sic3JjIjoiaHR0cHM6Ly9wbGFjZWhvbGRlci5jby8xOTJ4MTkyLzAwNjk3Yy9mZmYifSwic2l6ZXMiOiIxOTJ4MTkyIiwidHlwZSI6ImltYWdlL3BuZyJ9LHsic3JjIjoiaHR0cHM6Ly9wbGFjZWhvbGRlci5jby81MTJ4NTEyLzAwNjk3Yy9mZmYiLCJzaXplcyI6IjUxMng1MTIiLCJ0eXBlIjoiaW1hZ2UvcG5nIn1dLm5hbWUiOiJUcmFkZSBDYWxjdWxhdG9yIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJzdGFydF91cmwiOiIvIiwic2hvcnRfbmFtZSI6IlRyYWRlIENhbGN1bGF0b3IiLCJ0aGVtZV9jb2xvciI6IiMwMDY5N2MiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiIzAwNjk3YyJ9">
+    <style>
+      body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-900">
+    <div id="root"></div>
+    <script type="text/babel">
+      const { useState, useEffect } = React;
+
+      // Main App component
+      const App = () => {
+        // State for all the input values
+        const [amountHand, setAmountHand] = useState(2000);
+        const [margin, setMargin] = useState(5);
+        const [rate, setRate] = useState(217);
+        const [tradeType, setTradeType] = useState('B'); // 'B' for Buy, 'S' for Sell
+        const [returnPercent, setReturnPercent] = useState(1.50);
+        const [changes, setChanges] = useState(8.9);
+      
+        // State for all the calculated output values
+        const [qtyPossible, setQtyPossible] = useState(0);
+        const [expectedReturn, setExpectedReturn] = useState(0);
+        const [expectedOutcome, setExpectedOutcome] = useState(0);
+        const [variationValue, setVariationValue] = useState(0);
+        const [closePrice, setClosePrice] = useState(0);
+      
+        // useEffect hook is now only for the initial calculation on component load
+        useEffect(() => {
+          calculateAll();
+        }, []); // Empty dependency array means it runs only once
+      
+        // Function to perform all the calculations based on the logic from the Excel sheet
+        const calculateAll = () => {
+          // 1. Calculate Qty Possible: FLOOR((Amount Hand * Margin) / Rate, 1)
+          const calculatedQtyPossible = Math.floor((amountHand * margin) / rate);
+          setQtyPossible(calculatedQtyPossible);
+      
+          // 2. Calculate Expected Return: Amount Hand * Return % (Updated formula)
+          const calculatedExpectedReturn = amountHand * (returnPercent / 100);
+          setExpectedReturn(calculatedExpectedReturn);
+          
+          // 3. Calculate Expected Out Come: Expected Return + Changes
+          // Note: The formula in the image seems to have a typo ("Return% + Expected Return"), but the values
+          // indicate it should be Expected Return + Changes. We'll use this logical formula.
+          const calculatedExpectedOutcome = calculatedExpectedReturn + changes;
+          setExpectedOutcome(calculatedExpectedOutcome);
+      
+          // 4. Calculate Variation Value: Expected Out Come / Expected Return
+          const calculatedVariationValue = calculatedExpectedOutcome / calculatedExpectedReturn;
+          setVariationValue(calculatedVariationValue);
+      
+          // 5. Calculate Close Price with conditional logic
+          let calculatedClosePrice;
+          if (tradeType === 'S') {
+            // If Type Of trade is 'S', then Close Price = Rate - Variation value
+            calculatedClosePrice = rate - calculatedVariationValue;
+          } else { // 'B'
+            // If Type Of trade is 'B', then Close Price = Rate + Variation value
+            calculatedClosePrice = rate + calculatedVariationValue;
+          }
+          setClosePrice(calculatedClosePrice);
+        };
+      
+        // Helper function to format numbers to 2 decimal places
+        const formatNumber = (num) => {
+          // Check if the number is a valid number before formatting
+          if (isNaN(num)) {
+            return 'N/A';
+          }
+          return num.toFixed(2);
+        };
+      
+        // UI for the calculator, using Tailwind CSS for styling
+        return (
+          <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center p-4 font-sans">
+            <div className="w-full max-w-lg bg-gray-800 rounded-2xl shadow-xl p-8 space-y-6">
+              <h1 className="text-3xl md:text-4xl font-extrabold text-center text-blue-400">Trade Calculator</h1>
+      
+              {/* Input fields section */}
+              <div className="space-y-4">
+                <div className="flex flex-col">
+                  <label className="text-sm font-medium text-gray-400">Amount Hand</label>
+                  <input
+                    type="number"
+                    value={amountHand}
+                    onChange={(e) => setAmountHand(Number(e.target.value))}
+                    className="mt-1 p-3 bg-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div className="flex flex-col">
+                  <label className="text-sm font-medium text-gray-400">Margin</label>
+                  <input
+                    type="number"
+                    value={margin}
+                    onChange={(e) => setMargin(Number(e.target.value))}
+                    className="mt-1 p-3 bg-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div className="flex flex-col">
+                  <label className="text-sm font-medium text-gray-400">Rate</label>
+                  <input
+                    type="number"
+                    value={rate}
+                    onChange={(e) => setRate(Number(e.target.value))}
+                    className="mt-1 p-3 bg-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+      
+                {/* Trade Type Selection */}
+                <div className="flex flex-col">
+                  <label className="text-sm font-medium text-gray-400">Type Of trade</label>
+                  <select
+                    value={tradeType}
+                    onChange={(e) => setTradeType(e.target.value)}
+                    className="mt-1 p-3 bg-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="B">B (Buy)</option>
+                    <option value="S">S (Sell)</option>
+                  </select>
+                </div>
+      
+                <div className="flex flex-col">
+                  <label className="text-sm font-medium text-gray-400">Return %</label>
+                  <input
+                    type="number"
+                    value={returnPercent}
+                    onChange={(e) => setReturnPercent(Number(e.target.value))}
+                    className="mt-1 p-3 bg-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+      
+                <div className="flex flex-col">
+                  <label className="text-sm font-medium text-gray-400">Changes</label>
+                  <input
+                    type="number"
+                    value={changes}
+                    onChange={(e) => setChanges(Number(e.target.value))}
+                    className="mt-1 p-3 bg-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+      
+              {/* Calculate Button */}
+              <button 
+                onClick={calculateAll}
+                className="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105"
+              >
+                Calculate
+              </button>
+      
+              {/* Calculated Results Section */}
+              <div className="space-y-4 pt-4 border-t border-gray-700">
+                <h2 className="text-2xl font-semibold text-center text-blue-300">Results</h2>
+                
+                <div className="flex justify-between items-center bg-gray-700 p-3 rounded-lg">
+                  <span className="text-sm font-medium text-gray-300">Qty Possible</span>
+                  <span className="text-lg font-bold text-green-400">{qtyPossible}</span>
+                </div>
+      
+                <div className="flex justify-between items-center bg-gray-700 p-3 rounded-lg">
+                  <span className="text-sm font-medium text-gray-300">Expected Return</span>
+                  <span className="text-lg font-bold text-green-400">{formatNumber(expectedReturn)}</span>
+                </div>
+      
+                <div className="flex justify-between items-center bg-gray-700 p-3 rounded-lg">
+                  <span className="text-sm font-medium text-gray-300">Expected Out Come</span>
+                  <span className="text-lg font-bold text-green-400">{formatNumber(expectedOutcome)}</span>
+                </div>
+      
+                <div className="flex justify-between items-center bg-gray-700 p-3 rounded-lg">
+                  <span className="text-sm font-medium text-gray-300">Variation value</span>
+                  <span className="text-lg font-bold text-yellow-400">{formatNumber(variationValue)}</span>
+                </div>
+      
+                <div className="flex justify-between items-center bg-gray-700 p-3 rounded-lg">
+                  <span className="text-sm font-medium text-gray-300">Close Price</span>
+                  <span className="text-lg font-bold text-pink-400">{formatNumber(closePrice)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      };
+      
+      ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>
